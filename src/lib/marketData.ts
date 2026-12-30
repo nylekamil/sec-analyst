@@ -7,6 +7,14 @@ const formatCap = (num: number) => {
   return num || 0;
 };
 
+export class TickerNotFoundError extends Error {
+  readonly source = 'Yahoo Finance';
+  constructor(symbol: string) {
+    super(`Ticker symbol "${symbol}" was not found on Yahoo Finance.`);
+    this.name = 'TickerNotFoundError';
+  }
+}
+
 export async function fetchLiveMarketData(ticker: string): Promise<{
   overview: CompanyOverview;
   financials: FinancialDashboard;
@@ -19,7 +27,7 @@ export async function fetchLiveMarketData(ticker: string): Promise<{
     // 1. Fetch Quote
     const quote = (await yahooFinance.quote(symbol)) as any;
     if (!quote || (!quote.regularMarketPrice && !quote.shortName)) {
-      throw new Error(`Symbol ${symbol} not found on Yahoo Finance`);
+      throw new TickerNotFoundError(symbol);
     }
 
     // 2. Fetch Profile & Key Stats
@@ -182,8 +190,8 @@ export async function fetchLiveMarketData(ticker: string): Promise<{
         }
       }
     } catch (e: any) {
-      console.error(`Could not fetch history for ${symbol}:`, e.message);
-      throw new Error(`Failed to retrieve historical price data for "${symbol}" from Yahoo Finance: ${e.message}`);
+      console.error(`[Market Data Feed] Could not fetch historical chart for ${symbol}:`, e);
+      throw e;
     }
 
     const performance: PerformanceMetric = {
@@ -222,10 +230,7 @@ export async function fetchLiveMarketData(ticker: string): Promise<{
     };
 
   } catch (error: any) {
-    console.error(`Yahoo Finance error for ticker ${symbol}:`, error.message);
-    if (error.message?.includes('not found')) {
-      throw new Error(`Invalid stock ticker symbol "${symbol}". Please confirm the ticker exists and try again.`);
-    }
-    throw new Error(`Failed to fetch market data for "${symbol}": ${error.message}`);
+    console.error(`[Market Data Feed] Yahoo Finance error for ticker ${symbol}:`, error);
+    throw error;
   }
 }

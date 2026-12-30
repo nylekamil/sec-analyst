@@ -17,6 +17,22 @@ const getOpenAIClient = () => {
   });
 };
 
+function wrapOpenAIError(label: string, error: any): Error {
+  const wrappedError = new Error(`${label}: ${error?.message || 'Unknown error'}`) as Error & {
+    status?: number;
+    code?: string;
+    cause?: unknown;
+  };
+  if (typeof error?.status === 'number') {
+    wrappedError.status = error.status;
+  }
+  if (typeof error?.code === 'string') {
+    wrappedError.code = error.code;
+  }
+  wrappedError.cause = error;
+  return wrappedError;
+}
+
 /**
  * Generate a professional hedge fund investment memo using OpenAI GPT.
  */
@@ -113,7 +129,7 @@ Do not include any Markdown wrapper code blocks (like \`\`\`json). Return ONLY a
     return JSON.parse(contentText) as InvestmentMemo;
   } catch (error: any) {
     console.error('OpenAI generation error:', error);
-    throw new Error(`Failed to generate AI Investment Memo: ${error.message}`);
+    throw wrapOpenAIError('Failed to generate AI Investment Memo', error);
   }
 }
 
@@ -258,7 +274,7 @@ Use the specific ticker names in the prompt details and JSON text fields rather 
     return JSON.parse(contentText) as ComparisonAIAnalysis;
   } catch (error: any) {
     console.error('OpenAI comparative memo generation error:', error);
-    throw new Error(`Failed to generate AI Comparative Memo: ${error.message}`);
+    throw wrapOpenAIError('Failed to generate AI Comparative Memo', error);
   }
 }
 
