@@ -49,11 +49,13 @@ export interface CatalystItem {
   description: string;
 }
 
+export type ValuationStatus = 'Cheap' | 'Fair' | 'Expensive' | 'Not rated: no benchmark data';
+
 export interface ValuationSnapshot {
   multiplesExplanation: string;
   industryAveragePE: number | null;
   historicalAveragePE: number | null;
-  valuationStatus: 'Cheap' | 'Fair' | 'Expensive';
+  valuationStatus: ValuationStatus;
 }
 
 export interface InvestmentMemo {

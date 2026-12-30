@@ -112,9 +112,10 @@ export default function InvestmentMemo({ memo, overview, date }: InvestmentMemoP
             <h3 className="text-slate-400 font-bold uppercase tracking-wider border-b border-terminal-border pb-1.5 text-[10px] flex items-center justify-between">
               <span>IV. Valuation Snapshot</span>
               <span className={`px-2 py-0.5 rounded text-[9px] uppercase ${
-                memo.valuationSnapshot.valuationStatus === 'Cheap' ? 'bg-terminal-green/10 text-terminal-green border border-terminal-green/20' : 
-                memo.valuationSnapshot.valuationStatus === 'Fair' ? 'bg-terminal-yellow/10 text-terminal-yellow border border-terminal-yellow/20' : 
-                'bg-terminal-red/10 text-terminal-red border border-terminal-red/20'
+                memo.valuationSnapshot.valuationStatus === 'Cheap' ? 'bg-terminal-green/10 text-terminal-green border border-terminal-green/20' :
+                memo.valuationSnapshot.valuationStatus === 'Fair' ? 'bg-terminal-yellow/10 text-terminal-yellow border border-terminal-yellow/20' :
+                memo.valuationSnapshot.valuationStatus === 'Expensive' ? 'bg-terminal-red/10 text-terminal-red border border-terminal-red/20' :
+                'bg-slate-800/80 text-slate-300 border border-slate-600/50'
               }`}>
                 {memo.valuationSnapshot.valuationStatus}
               </span>

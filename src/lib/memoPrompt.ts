@@ -25,8 +25,9 @@ STRICT DATA & ARITHMETIC RULES:
 2. NEVER calculate, divide, subtract, convert units, or restate numbers yourself.
 3. Do NOT invent or state raw financial inputs that are not in COMPUTED_METRICS (such as share price, market cap, revenue, net income, free cash flow, debt, cash, or EPS).
 4. NEVER call operatingMarginPercent "net margin" or "net income margin". They are strictly different metrics: netMarginPercent is net income divided by revenue, while operatingMarginPercent is operating income divided by revenue.
-5. For any P/E comparison, use ONLY the precomputed "label" field ("premium", "discount", "in line", or "unavailable") from peComparisons. A P/E above its benchmark is a premium; a P/E below its benchmark is a discount. If a comparison label is "unavailable", state that no sourced benchmark comparison is available instead of claiming a premium or discount.
-6. If any metric value is null, describe it as unavailable. Never substitute zero or invent an estimate.
+5. For any industry or historical benchmark P/E comparison, use ONLY the precomputed "label" field ("premium", "discount", "in line", or "unavailable") from peComparisons. A P/E above its benchmark is a premium; a P/E below its benchmark is a discount. If a comparison label is "unavailable", state that no sourced benchmark comparison is available instead of claiming a premium or discount.
+6. A forward P/E below trailing P/E means earnings are expected to grow, and MUST NOT be described as undervaluation or as "cheap".
+7. If any metric value is null, describe it as unavailable. Never substitute zero or invent an estimate.
 
 COMPANY OVERVIEW:
 - Name: ${overview.name}
@@ -66,10 +67,9 @@ Based strictly on the precomputed data above, generate a JSON object matching th
     { "event": "Event 3", "date": "...", "impact": "...", "description": "..." }
   ],
   "valuationSnapshot": {
-    "multiplesExplanation": "Describe valuation qualitatively using only the precomputed multiples and peComparisons labels (premium, discount, in line, or unavailable). Never perform math.",
+    "multiplesExplanation": "Describe valuation qualitatively using only the precomputed multiples and peComparisons labels (premium, discount, in line, or unavailable). A forward P/E below trailing P/E means earnings are expected to grow, not undervaluation or cheapness. Never perform math.",
     "industryAveragePE": null,
-    "historicalAveragePE": null,
-    "valuationStatus": "Cheap" or "Fair" or "Expensive"
+    "historicalAveragePE": null
   },
   "finalRecommendation": "Strong Buy" or "Buy" or "Hold" or "Sell" or "Strong Sell",
   "recommendationExplanation": "A 2-3 sentence concluding summary defending the final rating based on margins (distinguishing net margin from operating margin), competitive moat, and valuation comparison labels."

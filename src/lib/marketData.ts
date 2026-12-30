@@ -1,6 +1,7 @@
 import YahooFinance from 'yahoo-finance2';
 const yahooFinance = new YahooFinance();
 import { CompanyOverview, FinancialDashboard, PerformanceMetric, NewsStory } from '../types';
+import { formatNewsDate } from './newsDate';
 
 // Format numbers into billions or millions
 const formatCap = (num: number) => {
@@ -213,7 +214,7 @@ export async function fetchLiveMarketData(ticker: string): Promise<{
           title: n.title,
           source: n.publisher || 'Finance News',
           url: n.link || 'https://finance.yahoo.com',
-          date: n.providerPublishTime ? new Date(n.providerPublishTime * 1000).toISOString().split('T')[0] : new Date().toISOString().split('T')[0]
+          date: formatNewsDate(n.providerPublishTime)
         }));
       }
     } catch (e) {

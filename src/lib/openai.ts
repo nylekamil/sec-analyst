@@ -1,6 +1,6 @@
 import OpenAI from 'openai';
 import { CompanyOverview, FinancialDashboard, InvestmentMemo, NewsSentiment, ComparisonAIAnalysis } from '../types';
-import { computeFinancialMetrics, type PEBenchmarks } from './financialMetrics';
+import { computeFinancialMetrics, computeValuationStatus, type PEBenchmarks } from './financialMetrics';
 import { buildMemoPrompt } from './memoPrompt';
 
 // Helper to check if the OpenAI API Key is valid and not a placeholder
@@ -64,7 +64,16 @@ export async function generateAIMemo(
     });
 
     const contentText = response.choices[0].message.content || '{}';
-    return JSON.parse(contentText) as InvestmentMemo;
+    const parsed = JSON.parse(contentText) as InvestmentMemo;
+    return {
+      ...parsed,
+      valuationSnapshot: {
+        multiplesExplanation: parsed.valuationSnapshot?.multiplesExplanation || '',
+        industryAveragePE: benchmarks?.industryAveragePE ?? null,
+        historicalAveragePE: benchmarks?.historicalAveragePE ?? null,
+        valuationStatus: computeValuationStatus(computedMetrics),
+      },
+    };
   } catch (error: any) {
     console.error('OpenAI generation error:', error);
     throw wrapOpenAIError('Failed to generate AI Investment Memo', error);

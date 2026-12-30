@@ -1,4 +1,4 @@
-import type { CompanyOverview, FinancialDashboard } from '../types';
+import type { CompanyOverview, FinancialDashboard, ValuationStatus } from '../types';
 
 export type ValuationComparisonLabel = 'premium' | 'discount' | 'in line' | 'unavailable';
 
@@ -212,4 +212,27 @@ export function computeFinancialMetrics(
       ),
     },
   };
+}
+
+/**
+ * Computes valuation status strictly from sourced industry/historical P/E benchmarks.
+ * Intentionally excludes forwardPE_vs_trailingPE because a lower forward P/E indicates
+ * expected earnings growth, not undervaluation.
+ */
+export function computeValuationStatus(metrics: ComputedFinancialMetrics): ValuationStatus {
+  const benchmarkDiffs = [
+    metrics.peComparisons.forwardPE_vs_industryAveragePE.diffPercent,
+    metrics.peComparisons.forwardPE_vs_historicalAveragePE.diffPercent,
+    metrics.peComparisons.trailingPE_vs_industryAveragePE.diffPercent,
+    metrics.peComparisons.trailingPE_vs_historicalAveragePE.diffPercent,
+  ].filter((d): d is number => typeof d === 'number' && Number.isFinite(d));
+
+  if (benchmarkDiffs.length === 0) {
+    return 'Not rated: no benchmark data';
+  }
+
+  const avgDiff = benchmarkDiffs.reduce((sum, d) => sum + d, 0) / benchmarkDiffs.length;
+  if (avgDiff <= -10) return 'Cheap';
+  if (avgDiff >= 10) return 'Expensive';
+  return 'Fair';
 }

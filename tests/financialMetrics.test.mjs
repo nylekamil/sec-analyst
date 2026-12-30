@@ -3,9 +3,11 @@ import assert from 'node:assert/strict';
 import {
   compareMultipleToBenchmark,
   computeFinancialMetrics,
+  computeValuationStatus,
 } from '../src/lib/financialMetrics.ts';
 import { buildMemoPrompt } from '../src/lib/memoPrompt.ts';
 import { getTickerSuggestion } from '../src/lib/tickerSuggestion.ts';
+import { formatNewsDate } from '../src/lib/newsDate.ts';
 
 const sampleOverview = {
   ticker: 'MCD',
@@ -137,4 +139,46 @@ test('ticker suggestion only returns close matches and never self-suggests', () 
   assert.equal(getTickerSuggestion('NVAD'), 'NVDA');
   assert.equal(getTickerSuggestion('MCDF'), 'MCD');
   assert.equal(getTickerSuggestion('GOOGR'), 'GOOGL');
+});
+
+test('memo prompt includes forward-vs-trailing rule and removes valuationStatus from model output', () => {
+  const metrics = computeFinancialMetrics(sampleOverview, sampleFinancials);
+  const prompt = buildMemoPrompt(sampleOverview, metrics, ['Sample headline']);
+
+  assert.match(prompt, /forward P\/E below trailing P\/E means earnings are expected to grow/i);
+  assert.match(prompt, /MUST NOT be described as undervaluation or as "cheap"/i);
+  assert.equal(prompt.includes('"valuationStatus"'), false);
+});
+
+test('computeValuationStatus returns Not rated when no sourced benchmarks exist', () => {
+  const noBenchmarks = computeFinancialMetrics(sampleOverview, {
+    ...sampleFinancials,
+    currentPE: 30,
+    forwardPE: 15, // much lower forward P/E must NOT mark stock as Cheap
+  });
+  assert.equal(computeValuationStatus(noBenchmarks), 'Not rated: no benchmark data');
+
+  const cheap = computeFinancialMetrics(sampleOverview, { ...sampleFinancials, currentPE: 16, forwardPE: 15 }, {
+    historicalAveragePE: 20,
+  });
+  assert.equal(computeValuationStatus(cheap), 'Cheap');
+
+  const fair = computeFinancialMetrics(sampleOverview, { ...sampleFinancials, currentPE: 20.5, forwardPE: 20 }, {
+    historicalAveragePE: 20,
+  });
+  assert.equal(computeValuationStatus(fair), 'Fair');
+
+  const expensive = computeFinancialMetrics(sampleOverview, { ...sampleFinancials, currentPE: 26, forwardPE: 24 }, {
+    historicalAveragePE: 20,
+  });
+  assert.equal(computeValuationStatus(expensive), 'Expensive');
+});
+
+test('formatNewsDate handles Date objects, Unix seconds, Unix milliseconds, and ISO strings', () => {
+  const d = new Date('2026-12-29T20:47:13.000Z');
+  assert.equal(formatNewsDate(d), '2026-12-29');
+  assert.equal(formatNewsDate(Math.floor(d.getTime() / 1000)), '2026-12-29');
+  assert.equal(formatNewsDate(d.getTime()), '2026-12-29');
+  assert.equal(formatNewsDate('2026-12-29T20:47:13.000Z'), '2026-12-29');
+  assert.equal(formatNewsDate(null, new Date('2026-12-30T00:00:00.000Z')), '2026-12-30');
 });
