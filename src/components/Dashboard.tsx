@@ -1,5 +1,6 @@
 import React from 'react';
 import { FinancialDashboard, CompanyOverview } from '@/types';
+import { computeFinancialMetrics } from '@/lib/financialMetrics';
 import { 
   DollarSign, 
   Percent, 
@@ -44,10 +45,9 @@ export const formatPercent = (value: number | null | undefined) => {
 
 export default function Dashboard({ financials, overview }: DashboardProps) {
   
-  // Solvency calculations
-  const netCash = (financials.cash !== null && financials.cash !== undefined && financials.debt !== null && financials.debt !== undefined)
-    ? financials.cash - financials.debt
-    : null;
+  const metrics = computeFinancialMetrics(overview, financials);
+  const netCash = metrics.netCashUsd;
+  const fwdVsTrailingPE = metrics.peComparisons.forwardPE_vs_trailingPE;
   
   return (
     <div className="w-full flex flex-col gap-6">
@@ -222,6 +222,12 @@ export default function Dashboard({ financials, overview }: DashboardProps) {
                 <span className="text-slate-500">Net Income:</span>
                 <span className="text-white font-bold">{formatLargeCurrency(financials.netIncome)}</span>
               </div>
+              <div className="flex justify-between">
+                <span className="text-slate-500">Net Margin:</span>
+                <span className="text-white font-bold">
+                  {metrics.netMarginPercent !== null ? `${metrics.netMarginPercent.toFixed(1)}%` : 'Unavailable'}
+                </span>
+              </div>
               <div className="flex justify-between border-t border-terminal-border/30 pt-2">
                 <span className="text-slate-500">Earnings Per Share (EPS):</span>
                 <span className="text-white font-bold">
@@ -241,17 +247,13 @@ export default function Dashboard({ financials, overview }: DashboardProps) {
               <div className="flex justify-between">
                 <span className="text-slate-500">FCF Conversion Rate:</span>
                 <span className="text-white font-bold">
-                  {financials.netIncome !== null && financials.netIncome !== undefined && financials.freeCashFlow !== null && financials.freeCashFlow !== undefined && financials.netIncome > 0
-                    ? `${((financials.freeCashFlow / financials.netIncome) * 100).toFixed(1)}%`
-                    : 'Unavailable'}
+                  {metrics.fcfConversionPercent !== null ? `${metrics.fcfConversionPercent.toFixed(1)}%` : 'Unavailable'}
                 </span>
               </div>
               <div className="flex justify-between border-t border-terminal-border/30 pt-2">
                 <span className="text-slate-500">FCF Yield (on Cap):</span>
                 <span className="text-white font-bold">
-                  {financials.freeCashFlow !== null && financials.freeCashFlow !== undefined && overview.marketCap > 0
-                    ? `${((financials.freeCashFlow / overview.marketCap) * 100).toFixed(2)}%`
-                    : 'Unavailable'}
+                  {metrics.fcfYieldPercent !== null ? `${metrics.fcfYieldPercent.toFixed(2)}%` : 'Unavailable'}
                 </span>
               </div>
             </div>
@@ -263,26 +265,18 @@ export default function Dashboard({ financials, overview }: DashboardProps) {
               <div className="flex justify-between">
                 <span className="text-slate-500">Implied FCF Multiple:</span>
                 <span className="text-white font-bold">
-                  {financials.freeCashFlow !== null && financials.freeCashFlow !== undefined && financials.freeCashFlow > 0
-                    ? `${(overview.marketCap / financials.freeCashFlow).toFixed(1)}x`
-                    : 'Unavailable'}
+                  {metrics.impliedFcfMultiple !== null ? `${metrics.impliedFcfMultiple.toFixed(1)}x` : 'Unavailable'}
                 </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Enterprise Value (EV):</span>
-                <span className="text-white font-bold">
-                  {formatLargeCurrency(
-                    (financials.debt !== null && financials.debt !== undefined && financials.cash !== null && financials.cash !== undefined)
-                      ? (overview.marketCap + financials.debt - financials.cash)
-                      : null
-                  )}
-                </span>
+                <span className="text-white font-bold">{formatLargeCurrency(metrics.enterpriseValueUsd)}</span>
               </div>
               <div className="flex justify-between border-t border-terminal-border/30 pt-2">
-                <span className="text-slate-500">P/E Premium:</span>
+                <span className="text-slate-500">Fwd vs. Trailing P/E:</span>
                 <span className="text-white font-bold">
-                  {financials.currentPE !== null && financials.currentPE !== undefined && financials.forwardPE !== null && financials.forwardPE !== undefined && financials.forwardPE !== 0
-                    ? `${((financials.currentPE / financials.forwardPE - 1) * 100).toFixed(1)}%`
+                  {fwdVsTrailingPE.diffPercent !== null
+                    ? `${fwdVsTrailingPE.diffPercent > 0 ? '+' : ''}${fwdVsTrailingPE.diffPercent.toFixed(1)}% (${fwdVsTrailingPE.label})`
                     : 'Unavailable'}
                 </span>
               </div>

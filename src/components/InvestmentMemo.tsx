@@ -123,11 +123,19 @@ export default function InvestmentMemo({ memo, overview, date }: InvestmentMemoP
             <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-terminal-border/50 text-[10px]">
               <div className="flex justify-between">
                 <span className="text-slate-500">Industry Avg P/E:</span>
-                <span className="text-white font-bold">{memo.valuationSnapshot.industryAveragePE}x</span>
+                <span className="text-white font-bold">
+                  {memo.valuationSnapshot.industryAveragePE !== null && memo.valuationSnapshot.industryAveragePE !== undefined
+                    ? `${memo.valuationSnapshot.industryAveragePE}x`
+                    : 'Unavailable'}
+                </span>
               </div>
               <div className="flex justify-between">
                 <span className="text-slate-500">Historical Avg P/E:</span>
-                <span className="text-white font-bold">{memo.valuationSnapshot.historicalAveragePE}x</span>
+                <span className="text-white font-bold">
+                  {memo.valuationSnapshot.historicalAveragePE !== null && memo.valuationSnapshot.historicalAveragePE !== undefined
+                    ? `${memo.valuationSnapshot.historicalAveragePE}x`
+                    : 'Unavailable'}
+                </span>
               </div>
             </div>
           </div>

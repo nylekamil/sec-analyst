@@ -1,6 +1,7 @@
 import jsPDF from 'jspdf';
 import { EquityResearchReport, ComparisonReport } from '@/types';
 import { formatLargeCurrency, formatPercent } from '@/components/Dashboard';
+import { computeFinancialMetrics } from '@/lib/financialMetrics';
 
 export function exportEquityReportToPDF(report: EquityResearchReport, lastUpdated: string) {
   const doc = new jsPDF({
@@ -186,6 +187,9 @@ export function exportEquityReportToPDF(report: EquityResearchReport, lastUpdate
   doc.line(margin, y + 6, pageWidth - margin, y + 6);
   y += 6;
 
+  // Computed metrics (single source of truth)
+  const computed = computeFinancialMetrics(report.overview, report.financials);
+
   // Table rows
   const financialsRows = [
     { 
@@ -215,8 +219,8 @@ export function exportEquityReportToPDF(report: EquityResearchReport, lastUpdate
     { 
       label1: 'Total Cash Assets:', 
       val1: formatLargeCurrency(report.financials.cash), 
-      label2: '52-Week Range:', 
-      val2: `$${report.financials.low52Week.toFixed(2)} - $${report.financials.high52Week.toFixed(2)}`, 
+      label2: 'Net Margin:', 
+      val2: computed.netMarginPercent !== null ? `${computed.netMarginPercent.toFixed(1)}%` : 'Unavailable', 
       label3: 'Price-to-Sales:', 
       val3: report.financials.priceToSales !== null && report.financials.priceToSales !== undefined ? `${report.financials.priceToSales.toFixed(1)}x` : 'Unavailable' 
     },
@@ -226,7 +230,15 @@ export function exportEquityReportToPDF(report: EquityResearchReport, lastUpdate
       label2: 'Earnings Per Share:', 
       val2: report.financials.eps !== null && report.financials.eps !== undefined ? `$${report.financials.eps.toFixed(2)}` : 'Unavailable', 
       label3: 'Implied FCF Yield:', 
-      val3: report.financials.freeCashFlow !== null && report.financials.freeCashFlow !== undefined && report.overview.marketCap > 0 ? `${((report.financials.freeCashFlow / report.overview.marketCap) * 100).toFixed(2)}%` : 'Unavailable' 
+      val3: computed.fcfYieldPercent !== null ? `${computed.fcfYieldPercent.toFixed(2)}%` : 'Unavailable' 
+    },
+    { 
+      label1: 'Enterprise Value:', 
+      val1: formatLargeCurrency(computed.enterpriseValueUsd), 
+      label2: 'FCF Conversion:', 
+      val2: computed.fcfConversionPercent !== null ? `${computed.fcfConversionPercent.toFixed(1)}%` : 'Unavailable', 
+      label3: '52-Week Range:', 
+      val3: `$${report.financials.low52Week.toFixed(2)} - $${report.financials.high52Week.toFixed(2)}` 
     }
   ];
 

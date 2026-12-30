@@ -9,58 +9,11 @@ import {
   buildTickerNotFoundError,
   isConfirmedTickerNotFound,
 } from '@/lib/apiErrors';
+import { getTickerSuggestion } from '@/lib/tickerSuggestion';
 import { EquityResearchReport } from '@/types';
 
 const yahooFinance = new YahooFinance();
 const LOG_PREFIX = '[Research API]';
-
-// Helper to get ticker suggestions for common typos
-function getTickerSuggestion(symbol: string): string | null {
-  const clean = symbol.toUpperCase().trim();
-
-  const typoMap: Record<string, string> = {
-    'APPL': 'AAPL',
-    'APLE': 'AAPL',
-    'APP': 'AAPL',
-    'APL': 'AAPL',
-    'NVADA': 'NVDA',
-    'NVD': 'NVDA',
-    'NVDIA': 'NVDA',
-    'NVAD': 'NVDA',
-    'MSF': 'MSFT',
-    'MSFTS': 'MSFT',
-    'MC': 'MCD',
-    'MCDD': 'MCD',
-    'MCDON': 'MCD',
-    'TSL': 'TSLA',
-    'TESL': 'TSLA',
-    'AMZ': 'AMZN',
-    'NFL': 'NFLX',
-    'FB': 'META',
-    'GOGL': 'GOOGL',
-    'GOOG': 'GOOGL'
-  };
-
-  if (typoMap[clean]) {
-    return typoMap[clean];
-  }
-
-  // Edit distance character overlap with major tickers
-  const coreTickers = ['AAPL', 'NVDA', 'MCD', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'META'];
-  for (const core of coreTickers) {
-    if (core.startsWith(clean) && clean.length >= 2) {
-      return core;
-    }
-    const coreChars = new Set(core.split(''));
-    const cleanChars = clean.split('');
-    const overlap = cleanChars.filter(c => coreChars.has(c)).length;
-    if (overlap >= 3 && Math.abs(core.length - clean.length) <= 2) {
-      return core;
-    }
-  }
-
-  return null;
-}
 
 export async function GET(request: NextRequest) {
   let ticker = 'unknown';

@@ -1,5 +1,7 @@
 import OpenAI from 'openai';
 import { CompanyOverview, FinancialDashboard, InvestmentMemo, NewsSentiment, ComparisonAIAnalysis } from '../types';
+import { computeFinancialMetrics, type PEBenchmarks } from './financialMetrics';
+import { buildMemoPrompt } from './memoPrompt';
 
 // Helper to check if the OpenAI API Key is valid and not a placeholder
 const isOpenAICurrentlyAvailable = () => {
@@ -39,7 +41,8 @@ function wrapOpenAIError(label: string, error: any): Error {
 export async function generateAIMemo(
   overview: CompanyOverview,
   financials: FinancialDashboard,
-  newsHeadlines: string[]
+  newsHeadlines: string[],
+  benchmarks?: PEBenchmarks
 ): Promise<InvestmentMemo> {
   const openai = getOpenAIClient();
 
@@ -47,73 +50,8 @@ export async function generateAIMemo(
     throw new Error('OpenAI API Key is not configured or is using the placeholder.');
   }
 
-  const prompt = `
-You are an Elite Equity Research Analyst and Hedge Fund Portfolio Manager. Write a highly analytical, institutional-grade Investment Research Memo for ${overview.name} (${overview.ticker}).
-Do not use generic fluff or enthusiastic marketing jargon. Write in a precise, objective, and quantitative tone typical of a Goldman Sachs or Point72 report.
-
-CRITICAL TEMPORAL REQUIREMENT:
-Today's date is June 1, 2026. All catalysts, product launches, timelines, and earnings release timelines must be strictly forward-looking relative to June 1, 2026. Under no circumstances should you generate references to past catalysts, events, or earnings releases that have already occurred. 
-If exact future dates are unavailable, you MUST use general forward-looking terms:
-- "Upcoming earnings release"
-- "Next fiscal quarter"
-- "Next 6-12 months"
-Ensure all catalyst timelines represent future events starting from June 1, 2026.
-
-COMPANY OVERVIEW:
-- Name: ${overview.name}
-- Sector: ${overview.sector}
-- Industry: ${overview.industry}
-- Market Cap: $${(overview.marketCap / 1e9).toFixed(2)}B
-- Description: ${overview.description}
-
-FINANCIAL DATA POINTS:
-- Current Price: $${financials.currentPrice}
-- Revenue: ${financials.revenue !== null ? '$' + (financials.revenue / 1e9).toFixed(2) + 'B' : 'Unavailable'} (Growth: ${financials.revenueGrowth !== null ? financials.revenueGrowth.toFixed(1) + '%' : 'Unavailable'})
-- Net Income: ${financials.netIncome !== null ? '$' + (financials.netIncome / 1e9).toFixed(2) + 'B' : 'Unavailable'} (Margins: Operating ${financials.operatingMargin !== null ? financials.operatingMargin.toFixed(1) + '%' : 'Unavailable'}, Gross ${financials.grossMargin !== null ? financials.grossMargin.toFixed(1) + '%' : 'Unavailable'})
-- FCF: ${financials.freeCashFlow !== null ? '$' + (financials.freeCashFlow / 1e9).toFixed(2) + 'B' : 'Unavailable'}
-- Debt: ${financials.debt !== null ? '$' + (financials.debt / 1e9).toFixed(2) + 'B' : 'Unavailable'} | Cash: ${financials.cash !== null ? '$' + (financials.cash / 1e9).toFixed(2) + 'B' : 'Unavailable'}
-- Trailing P/E: ${financials.currentPE !== null ? financials.currentPE : 'Unavailable'} | Forward P/E: ${financials.forwardPE !== null ? financials.forwardPE : 'Unavailable'} | EV/EBITDA: ${financials.evEbitda !== null ? financials.evEbitda : 'Unavailable'} | P/S: ${financials.priceToSales !== null ? financials.priceToSales : 'Unavailable'}
-- 52-Week Range: $${financials.low52Week} - $${financials.high52Week}
-
-RECENT NEWS HEADLINES:
-${newsHeadlines.map(h => `- ${h}`).join('\n')}
-
-Based on this data, perform deep research and generate a JSON object matching this structure EXACTLY:
-{
-  "executiveSummary": "2-3 paragraph professional summary analyzing core investment thesis, recent momentum, and structural outlook. Ensure highly qualitative and quantitative synthesis.",
-  "businessOverview": "Explain what the company does, its core business units, primary high-margin drivers, and key durable competitive advantages (moats) like high switching costs, network effects, or brand equity.",
-  "industryAnalysis": "Analyze industry growth CAGR, competitive landscape dynamics (who are the primary competitors?), and key sector-wide trends (AI adoption, regulatory hurdles, or supply chain changes).",
-  "bullCase": [
-    { "point": "Reason 1 (short headline)", "detail": "Detailed quantitative and strategic explanation of why this supports outperformance." },
-    { "point": "Reason 2", "detail": "..." },
-    { "point": "Reason 3", "detail": "..." },
-    { "point": "Reason 4", "detail": "..." },
-    { "point": "Reason 5", "detail": "..." }
-  ],
-  "bearCase": [
-    { "point": "Risk 1 (short headline)", "detail": "Detailed strategic explanation of why this risk poses a threat to valuation or margins." },
-    { "point": "Risk 2", "detail": "..." },
-    { "point": "Risk 3", "detail": "..." },
-    { "point": "Risk 4", "detail": "..." },
-    { "point": "Risk 5", "detail": "..." }
-  ],
-  "catalysts": [
-    { "event": "Event 1", "date": "Estimated Timeline", "impact": "High" or "Medium" or "Low", "description": "Specific upcoming corporate event (earnings, product launches, acquisitions, share repurchases, trials) and how it unlocks value." },
-    { "event": "Event 2", "date": "...", "impact": "...", "description": "..." },
-    { "event": "Event 3", "date": "...", "impact": "...", "description": "..." }
-  ],
-  "valuationSnapshot": {
-    "multiplesExplanation": "Explain current multiples (P/E, EV/EBITDA, P/S) relative to historic averages and industry benchmarks.",
-    "industryAveragePE": 22.5 (estimated float number),
-    "historicalAveragePE": 19.8 (estimated float number),
-    "valuationStatus": "Cheap" or "Fair" or "Expensive"
-  },
-  "finalRecommendation": "Strong Buy" or "Buy" or "Hold" or "Sell" or "Strong Sell",
-  "recommendationExplanation": "A 2-3 sentence concluding summary that explicitly defends the final recommendation rating based on growth margins, competitive moat, and valuation limits."
-}
-
-Do not include any Markdown wrapper code blocks (like \`\`\`json). Return ONLY a raw, fully valid JSON string that matches the requested JSON schema.
-`;
+  const computedMetrics = computeFinancialMetrics(overview, financials, benchmarks);
+  const prompt = buildMemoPrompt(overview, computedMetrics, newsHeadlines);
 
   try {
     const response = await openai.chat.completions.create({

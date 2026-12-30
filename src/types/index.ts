@@ -51,8 +51,8 @@ export interface CatalystItem {
 
 export interface ValuationSnapshot {
   multiplesExplanation: string;
-  industryAveragePE: number;
-  historicalAveragePE: number;
+  industryAveragePE: number | null;
+  historicalAveragePE: number | null;
   valuationStatus: 'Cheap' | 'Fair' | 'Expensive';
 }
 
