@@ -126,54 +126,59 @@ export async function fetchLiveMarketData(ticker: string): Promise<{
     let return3Y = 0;
 
     try {
-      const history = (await yahooFinance.historical(symbol, {
+      const chartResult = (await yahooFinance.chart(symbol, {
         period1: Math.floor(threeYearsAgo.getTime() / 1000),
         period2: Math.floor(now.getTime() / 1000),
         interval: '1d'
       })) as any;
+      const history = chartResult?.quotes;
 
       if (history && history.length > 0) {
-        // Map daily points to monthly points for cleaner rendering
-        const cleanHistory = history.filter((h: any) => h.close !== undefined) as Array<{ date: Date; close: number }>;
-        
-        // Return calculations
-        const lastIdx = cleanHistory.length - 1;
-        const lastPrice = cleanHistory[lastIdx].close;
+        // Filter out incomplete/intraday entries where close is null or undefined
+        const cleanHistory = history.filter(
+          (h: any) => typeof h.close === 'number' && !Number.isNaN(h.close)
+        ) as Array<{ date: Date; close: number }>;
 
-        const getReturn = (daysAgo: number) => {
-          const targetDate = new Date();
-          targetDate.setDate(now.getDate() - daysAgo);
-          // Find closest date in history
-          const match = cleanHistory.find(h => new Date(h.date) >= targetDate);
-          if (match && match.close) {
-            return ((lastPrice - match.close) / match.close) * 100;
-          }
-          return 0;
-        };
+        if (cleanHistory.length > 0) {
+          // Return calculations
+          const lastIdx = cleanHistory.length - 1;
+          const lastPrice = cleanHistory[lastIdx].close;
 
-        return1M = getReturn(30);
-        return3M = getReturn(90);
-        return6M = getReturn(180);
-        return1Y = getReturn(365);
-        return3Y = getReturn(1095);
-
-        // Subsample history to ~30 points for chart visualization
-        const step = Math.max(1, Math.floor(cleanHistory.length / 30));
-        chartData = [];
-        for (let i = 0; i < cleanHistory.length; i += step) {
-          const item = cleanHistory[i];
-          chartData.push({
-            date: new Date(item.date).toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
-            price: Math.round(item.close * 100) / 100
-          });
-        }
-        
-        // Ensure last item is current price
-        if (chartData.length > 0) {
-          chartData[chartData.length - 1] = {
-            date: now.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
-            price: Math.round(lastPrice * 100) / 100
+          const getReturn = (daysAgo: number) => {
+            const targetDate = new Date();
+            targetDate.setDate(now.getDate() - daysAgo);
+            // Find closest date in history
+            const match = cleanHistory.find(h => new Date(h.date) >= targetDate);
+            if (match && match.close) {
+              return ((lastPrice - match.close) / match.close) * 100;
+            }
+            return 0;
           };
+
+          return1M = getReturn(30);
+          return3M = getReturn(90);
+          return6M = getReturn(180);
+          return1Y = getReturn(365);
+          return3Y = getReturn(1095);
+
+          // Subsample history to ~30 points for chart visualization
+          const step = Math.max(1, Math.floor(cleanHistory.length / 30));
+          chartData = [];
+          for (let i = 0; i < cleanHistory.length; i += step) {
+            const item = cleanHistory[i];
+            chartData.push({
+              date: new Date(item.date).toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
+              price: Math.round(item.close * 100) / 100
+            });
+          }
+
+          // Ensure last item is current price
+          if (chartData.length > 0) {
+            chartData[chartData.length - 1] = {
+              date: now.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }),
+              price: Math.round(lastPrice * 100) / 100
+            };
+          }
         }
       }
     } catch (e: any) {
@@ -218,6 +223,9 @@ export async function fetchLiveMarketData(ticker: string): Promise<{
 
   } catch (error: any) {
     console.error(`Yahoo Finance error for ticker ${symbol}:`, error.message);
-    throw new Error(`Invalid stock ticker symbol "${symbol}". Please confirm the ticker exists and try again.`);
+    if (error.message?.includes('not found')) {
+      throw new Error(`Invalid stock ticker symbol "${symbol}". Please confirm the ticker exists and try again.`);
+    }
+    throw new Error(`Failed to fetch market data for "${symbol}": ${error.message}`);
   }
 }
